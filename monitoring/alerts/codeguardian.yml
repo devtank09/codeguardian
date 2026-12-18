@@ -1,0 +1,97 @@
+# Alert rules (project document §7.7). Severity label: sev1 (page now) .. sev3 (next working day).
+# Each alert has a runbook entry in monitoring/runbook.md (anchor = alert name).
+# Firing alerts are listed in Prometheus (/alerts) and on the Grafana "Platform Health" dashboard.
+groups:
+  - name: codeguardian-availability
+    rules:
+      - alert: ServiceDown
+        expr: up{job=~"orchestrator|.*-agent"} == 0
+        for: 1m
+        labels: {severity: sev1}
+        annotations:
+          summary: "{{ $labels.job }} is down (metrics endpoint unreachable for 1 minute)"
+          runbook: "monitoring/runbook.md#servicedown"
+      - alert: HighFailureRate
+        expr: |
+          sum by (job) (rate(cg_http_requests_total{status="5xx"}[5m]))
+            / sum by (job) (rate(cg_http_requests_total[5m])) > 0.05
+        for: 5m
+        labels: {severity: sev2}
+        annotations:
+          summary: "{{ $labels.job }}: more than 5% of requests failing for 5 minutes"
+          runbook: "monitoring/runbook.md#highfailurerate"
+      - alert: ContainerInstability
+        expr: changes(container_start_time_seconds{name=~".+"}[15m]) > 3
+        labels: {severity: sev2}
+        annotations:
+          summary: "Container {{ $labels.name }} restarted more than 3 times in 15 minutes"
+          runbook: "monitoring/runbook.md#containerinstability"
+
+  - name: codeguardian-workflow
+    rules:
+      - alert: ScansFailing
+        expr: sum(increase(cg_scans_total{status=~"failed|timeout"}[30m])) > 3
+        labels: {severity: sev2}
+        annotations:
+          summary: "More than 3 scans failed or timed out in 30 minutes"
+          runbook: "monitoring/runbook.md#scansfailing"
+      - alert: ScanDurationDegraded
+        # target = SCAN_TIMEOUT budget (600 s). Window is 1h because scans are infrequent.
+        expr: |
+          histogram_quantile(0.95, sum by (le, mode) (rate(cg_scan_duration_ms_bucket[1h]))) > 600000
+        for: 15m
+        labels: {severity: sev3}
+        annotations:
+          summary: "p95 {{ $labels.mode }} scan duration above 10 minutes for 15 minutes"
+          runbook: "monitoring/runbook.md#scandurationdegraded"
+      - alert: GateFailClosedSpike
+        expr: sum(increase(cg_pr_decisions_total{decision="fail_closed"}[30m])) > 2
+        labels: {severity: sev2}
+        annotations:
+          summary: "More than 2 PRs blocked by fail-closed in 30 minutes"
+          runbook: "monitoring/runbook.md#gatefailclosedspike"
+      - alert: ErrorSpike
+        # 3x the 24-hour baseline, and at least 3 errors (so one error after a quiet day doesn't page)
+        expr: |
+          sum(increase(cg_errors_total[15m])) > 3 * (sum(increase(cg_errors_total[24h])) / 96)
+            and sum(increase(cg_errors_total[15m])) >= 3
+        labels: {severity: sev3}
+        annotations:
+          summary: "Classified errors are 3x above the 24-hour baseline"
+          runbook: "monitoring/runbook.md#errorspike"
+
+  - name: codeguardian-llm
+    rules:
+      - alert: LLMThrottling
+        expr: |
+          sum(rate(cg_llm_errors_total{code="429"}[10m])) / sum(rate(cg_llm_calls_total[10m])) > 0.10
+        for: 10m
+        labels: {severity: sev3}
+        annotations:
+          summary: "More than 10% of LLM calls throttled (429) for 10 minutes"
+          runbook: "monitoring/runbook.md#llmthrottling"
+      - alert: LLMErrors
+        # covers drill scenario 2 (wrong deployment name): every call fails, scans still finish
+        expr: sum(increase(cg_llm_errors_total{code!="429"}[10m])) > 5
+        labels: {severity: sev2}
+        annotations:
+          summary: "LLM calls failing (not throttling) - check deployment name, key and quota"
+          runbook: "monitoring/runbook.md#llmerrors"
+      - alert: TokenBudgetExceeded
+        # daily budget 2M tokens, per-scan average budget 300k tokens (tune to your quota / cost)
+        expr: |
+          sum(increase(cg_llm_tokens_total[1d])) > 2000000
+            or (sum(increase(cg_llm_tokens_total[1h])) / sum(increase(cg_scans_total[1h])) > 300000)
+        labels: {severity: sev3}
+        annotations:
+          summary: "LLM token budget exceeded (daily total or average tokens per scan)"
+          runbook: "monitoring/runbook.md#tokenbudgetexceeded"
+
+  - name: codeguardian-integration
+    rules:
+      - alert: WebhookBadSignatures
+        expr: sum(increase(cg_webhook_events_total{outcome="bad_signature"}[10m])) > 5
+        labels: {severity: sev2}
+        annotations:
+          summary: "More than 5 webhook deliveries with a bad signature in 10 minutes (possible attack)"
+          runbook: "monitoring/runbook.md#webhookbadsignatures"

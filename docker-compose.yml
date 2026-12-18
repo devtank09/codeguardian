@@ -1,0 +1,206 @@
+# CodeGuardian AI: all services + monitoring, for a single host (local Docker or the Azure VM).
+#   docker compose up -d --build
+# App:        orchestrator -> agents via A2A only. Workspace (/app/.data) is a shared volume.
+# Monitoring: Prometheus scrapes every app container's internal metrics port (9464, never published),
+#             cAdvisor (containers) and node-exporter (the VM). Grafana shows the five dashboards.
+# Logs (ELK):  Filebeat ships the app containers' JSON logs -> Logstash (parse + redact) ->
+#             Elasticsearch (7-day retention) -> Kibana (search) and Grafana (logs panels).
+# Traces:     OpenTelemetry spans (W3C trace id in every log line) -> Jaeger; Grafana links logs <-> traces.
+# Published ports: 8000 (API + web UI), 3000 (Grafana), 5601 (Kibana). Prometheus, Elasticsearch and
+# Jaeger (16686) are bound to 127.0.0.1 only (use an SSH tunnel). Restrict 8000/3000/5601 to your IP in the Azure NSG.
+name: codeguardian
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+x-common: &common
+  env_file: [.env]
+  # shared workspace + the seeded sample repo (read-only) so the UI "Sample repo" presets work
+  volumes: [cgdata:/app/.data, ./test_repo:/app/test_repo:ro]
+  restart: unless-stopped
+  logging: *logging
+  environment: &env
+    A2A_TOKEN: ${A2A_TOKEN:?set A2A_TOKEN in .env}
+    METRICS_PORT: "9464"
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318   # traces (spans) -> Jaeger
+services:
+  orchestrator:
+    <<: *common
+    build: {context: ., dockerfile: deploy/Dockerfile.agent}
+    ports: ["${ORCHESTRATOR_BIND:-0.0.0.0}:8000:8000"]
+    environment:
+      <<: *env
+      SERVICE: orchestrator.main:app
+      SERVICE_NAME: orchestrator
+      SCANNER_AGENT_URL: http://scanner-agent:8000
+      VALIDATOR_AGENT_URL: http://validator-agent:8000
+      REPORT_AGENT_URL: http://report-agent:8000
+      REPORT_VALIDATOR_AGENT_URL: http://report-validator-agent:8000
+      PR_GATE_AGENT_URL: http://pr-gate-agent:8000
+    depends_on: [scanner-agent, validator-agent, report-agent, report-validator-agent, pr-gate-agent]
+  scanner-agent:
+    <<: *common
+    build: {context: ., dockerfile: deploy/Dockerfile.analysis}
+    environment: {<<: *env, SERVICE: services.scanner.main:app, SERVICE_NAME: scanner-agent}
+  validator-agent:
+    <<: *common
+    build: {context: ., dockerfile: deploy/Dockerfile.agent}
+    environment: {<<: *env, SERVICE: services.validator.main:app, SERVICE_NAME: validator-agent}
+  report-agent:
+    <<: *common
+    build: {context: ., dockerfile: deploy/Dockerfile.agent}
+    environment: {<<: *env, SERVICE: services.report.main:app, SERVICE_NAME: report-agent}
+  report-validator-agent:
+    <<: *common
+    build: {context: ., dockerfile: deploy/Dockerfile.agent}
+    environment: {<<: *env, SERVICE: services.report_validator.main:app, SERVICE_NAME: report-validator-agent}
+  pr-gate-agent:
+    <<: *common
+    build: {context: ., dockerfile: deploy/Dockerfile.agent}
+    environment: {<<: *env, SERVICE: services.pr_gate.main:app, SERVICE_NAME: pr-gate-agent}
+
+  # ------------------------------------------------------------------ monitoring
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    restart: unless-stopped
+    logging: *logging
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts:/etc/prometheus/alerts:ro
+      - promdata:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+  grafana:
+    image: grafana/grafana-oss:11.4.0
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/1-platform-health.json
+      GRAFANA_ES_PASSWORD: ${GRAFANA_ES_PASSWORD:?set GRAFANA_ES_PASSWORD in .env}  # read-only ES user (logs panels)
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    ports: ["${GRAFANA_BIND:-0.0.0.0}:3000:3000"]
+    depends_on: [prometheus, elasticsearch, jaeger]
+  cadvisor:  # container CPU / memory / restarts (Linux host; needs read access to the Docker runtime)
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    restart: unless-stopped
+    logging: *logging
+    privileged: true
+    devices: [/dev/kmsg]
+    command: [--docker_only=true, --housekeeping_interval=15s]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+  node-exporter:  # VM CPU / memory / disk
+    image: prom/node-exporter:v1.8.2
+    restart: unless-stopped
+    logging: *logging
+    pid: host
+    command: [--path.rootfs=/host]
+    volumes: ["/:/host:ro"]   # (rslave propagation is not supported on Docker Desktop)
+
+
+  # ------------------------------------------------------------------ traces: Jaeger (OTLP in, in-memory store)
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+      MEMORY_MAX_TRACES: "20000"     # in-memory: traces are lost on restart (logs keep trace.id for 7 days)
+    ports: ["127.0.0.1:16686:16686"]   # UI has no login -> localhost / SSH tunnel only
+
+  # ------------------------------------------------------------------ logs: ELK (+ Filebeat)
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      discovery.type: single-node
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?set ELASTIC_PASSWORD in .env}
+      xpack.security.enabled: "true"
+      xpack.security.http.ssl.enabled: "false"      # internal network only; not published beyond localhost
+      xpack.security.transport.ssl.enabled: "false" # single node, no transport traffic
+      xpack.license.self_generated.type: basic
+      node.store.allow_mmap: "false"                # no vm.max_map_count change needed on the host
+      cluster.routing.allocation.disk.threshold_enabled: "false"
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+    volumes: [esdata:/usr/share/elasticsearch/data]
+    ports: ["127.0.0.1:9200:9200"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf -o /dev/null -u elastic:$$ELASTIC_PASSWORD 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s'"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+  elk-setup:  # one-shot: users/roles, retention, index template, Kibana saved objects
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    restart: "no"
+    logging: *logging
+    user: "0"
+    command: ["bash", "/setup/setup.sh"]
+    environment:
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
+      KIBANA_SYSTEM_PASSWORD: ${KIBANA_SYSTEM_PASSWORD:?set KIBANA_SYSTEM_PASSWORD in .env}
+      LOGSTASH_WRITER_PASSWORD: ${LOGSTASH_WRITER_PASSWORD:?set LOGSTASH_WRITER_PASSWORD in .env}
+      GRAFANA_ES_PASSWORD: ${GRAFANA_ES_PASSWORD}
+    volumes: ["./monitoring/elk:/setup:ro"]
+    depends_on: {elasticsearch: {condition: service_healthy}}
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.17.0
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      LOGSTASH_WRITER_PASSWORD: ${LOGSTASH_WRITER_PASSWORD}
+      LS_JAVA_OPTS: -Xms256m -Xmx512m
+    volumes:
+      - ./monitoring/elk/logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - ./monitoring/elk/logstash/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+    depends_on: {elasticsearch: {condition: service_healthy}}
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.17.0
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+      ELASTICSEARCH_USERNAME: kibana_system
+      ELASTICSEARCH_PASSWORD: ${KIBANA_SYSTEM_PASSWORD}
+      XPACK_SECURITY_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY:?set KIBANA_ENCRYPTION_KEY in .env (32+ chars)}
+      XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY}
+      XPACK_REPORTING_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY}
+      TELEMETRY_OPTIN: "false"
+      TELEMETRY_ALLOWCHANGINGOPTINSTATUS: "false"
+    ports: ["${KIBANA_BIND:-0.0.0.0}:5601:5601"]
+    depends_on: {elasticsearch: {condition: service_healthy}}
+  filebeat:  # reads Docker's json-file logs of the app containers (read-only)
+    image: docker.elastic.co/beats/filebeat:8.17.0
+    restart: unless-stopped
+    logging: *logging
+    user: root
+    command: ["filebeat", "-e", "--strict.perms=false"]
+    volumes:
+      - ./monitoring/elk/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - filebeatdata:/usr/share/filebeat/data
+    depends_on: [logstash]
+
+volumes:
+  cgdata: {}
+  promdata: {}
+  grafanadata: {}
+  esdata: {}
+  filebeatdata: {}

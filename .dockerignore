@@ -1,0 +1,8 @@
+.venv
+.data
+.env
+**/__pycache__
+tests
+test_repo
+*.pdf
+.env.vm

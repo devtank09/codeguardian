@@ -1,0 +1,12 @@
+#cloud-config
+# Installs Docker Engine + Compose v2 from the Ubuntu 24.04 archive on first boot.
+package_update: true
+package_upgrade: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - unattended-upgrades
+runcmd:
+  - systemctl enable --now docker
+  - usermod -aG docker azureuser
+  - mkdir -p /opt/codeguardian && chown azureuser:azureuser /opt/codeguardian

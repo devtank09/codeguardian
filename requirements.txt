@@ -1,0 +1,35 @@
+# --- API / schema ---
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+pydantic-settings>=2.2
+python-dotenv>=1.0
+httpx>=0.27
+requests>=2.31
+jinja2>=3.1
+reportlab>=4.0
+# --- Agent frameworks / protocols ---
+langchain-core>=0.3
+langchain-openai>=0.2
+langgraph>=0.2
+langgraph-checkpoint-sqlite>=2.0
+mcp>=1.2
+openai>=1.40
+# --- Azure ---
+azure-identity>=1.16
+azure-search-documents>=11.4
+azure-cosmos>=4.6
+azure-storage-blob>=12.19
+# --- Static analysis (semgrep + gitleaks are installed in the analysis container) ---
+bandit>=1.7
+ruff>=0.4
+pip-audit>=2.7
+# --- Observability ---
+opentelemetry-api>=1.24
+opentelemetry-sdk>=1.24
+opentelemetry-exporter-otlp-proto-http>=1.24
+opentelemetry-instrumentation-fastapi>=0.45b0
+opentelemetry-instrumentation-httpx>=0.45b0
+prometheus-client>=0.20
+# --- Dev / test ---
+pytest>=8.0

@@ -1,0 +1,278 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="990" viewBox="0 0 1600 990" font-family="'Segoe UI', system-ui, sans-serif">
+  <title>CodeGuardian AI — Multi-agent Code Review &amp; PR Security Gate</title>
+  <defs>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker>
+    <marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <style>
+      .t   { fill:#1d2330; }
+      .s   { fill:#6b7280; font-size:13px; }
+      .d   { fill:#1d2330; font-size:13px; }
+      .n   { fill:#1d2330; font-size:15px; font-weight:600; }
+      .wn  { fill:#1d2330; font-size:14px; font-weight:600; }
+      .zl  { font-size:13px; font-weight:700; letter-spacing:0.08em; }
+      .box { fill:#ffffff; filter:url(#sh); }
+      .lbl { font-size:13px; font-weight:600; }
+      .flow { fill:none; stroke:#475569; stroke-width:1.75; marker-end:url(#ag); }
+    </style>
+  </defs>
+
+  <rect width="1600" height="990" fill="#ffffff"/>
+
+  <!-- ===== Title ===== -->
+  <text x="24" y="50" class="t" font-size="28" font-weight="700">CodeGuardian AI — Multi-agent Code Review &amp; PR Security Gate</text>
+  <text x="24" y="80" class="s" font-size="16" style="font-size:16px">Scans whole repositories and gates every GitHub pull request: deterministic tools find the evidence, agents explain and validate it, code decides.</text>
+  <text x="1576" y="50" class="s" text-anchor="end">Python · FastAPI · LangGraph · MCP · A2A · Azure</text>
+
+  <!-- ===== Entry points ===== -->
+  <rect x="24" y="110" width="240" height="290" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="40" y="134" class="zl" fill="#475569">ENTRY POINTS</text>
+
+  <rect x="40" y="148" width="208" height="64" rx="10" class="box" stroke="#94a3b8" stroke-width="1.25"/>
+  <text x="144" y="175" class="n" text-anchor="middle">Web UI</text>
+  <text x="144" y="196" class="s" text-anchor="middle">browser SPA · served at /</text>
+
+  <rect x="40" y="228" width="208" height="64" rx="10" class="box" stroke="#94a3b8" stroke-width="1.25"/>
+  <text x="144" y="255" class="n" text-anchor="middle">REST API / CLI</text>
+  <text x="144" y="276" class="s" text-anchor="middle">POST /scans · cli.py scan</text>
+
+  <rect x="40" y="308" width="208" height="64" rx="10" class="box" stroke="#94a3b8" stroke-width="1.25"/>
+  <text x="144" y="335" class="n" text-anchor="middle">GitHub PR webhook</text>
+  <text x="144" y="356" class="s" text-anchor="middle">HMAC-verified · deduped</text>
+
+
+  <!-- ===== Orchestration ===== -->
+  <rect x="290" y="110" width="1286" height="290" rx="12" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="306" y="134" class="zl" fill="#7c3aed">ORCHESTRATION</text>
+
+  <rect x="310" y="146" width="1246" height="240" rx="12" class="box" stroke="#c4b5fd" stroke-width="1.25"/>
+  <text x="330" y="176" class="t" font-size="17" font-weight="700">Orchestrator</text>
+  <text x="330" y="198" class="s">FastAPI  ·  LangGraph StateGraph  ·  SQLite checkpointer (thread id = scan_id)</text>
+  <text x="1536" y="176" class="s" text-anchor="end">only service with external ingress</text>
+
+  <!-- workflow strip: x_i = 330 + 176*i, w=146, y=236, h=50 -->
+  <g>
+    <rect x="330" y="236" width="146" height="50" rx="10" fill="#faf5ff" stroke="#a78bfa"/>
+    <text x="403" y="257" class="wn" text-anchor="middle">prepare_repo</text>
+    <text x="403" y="276" class="s" text-anchor="middle">file inventory</text>
+
+    <rect x="512" y="230" width="146" height="50" rx="10" fill="#ffffff" stroke="#c4b5fd"/>
+    <rect x="509" y="233" width="146" height="50" rx="10" fill="#ffffff" stroke="#c4b5fd"/>
+    <rect x="506" y="236" width="146" height="50" rx="10" fill="#faf5ff" stroke="#a78bfa"/>
+    <text x="579" y="257" class="wn" text-anchor="middle">scan (fan-out)</text>
+    <text x="579" y="276" class="s" text-anchor="middle">per file group</text>
+
+    <rect x="682" y="236" width="146" height="50" rx="10" fill="#faf5ff" stroke="#a78bfa"/>
+    <text x="755" y="257" class="wn" text-anchor="middle">validate_findings</text>
+    <text x="755" y="276" class="s" text-anchor="middle">Code Validator</text>
+
+    <rect x="858" y="236" width="146" height="50" rx="10" fill="#faf5ff" stroke="#a78bfa"/>
+    <text x="931" y="257" class="wn" text-anchor="middle">build_report</text>
+    <text x="931" y="276" class="s" text-anchor="middle">Report Generator</text>
+
+    <rect x="1034" y="236" width="146" height="50" rx="10" fill="#faf5ff" stroke="#a78bfa"/>
+    <text x="1107" y="257" class="wn" text-anchor="middle">validate_report</text>
+    <text x="1107" y="276" class="s" text-anchor="middle">Report Validator</text>
+
+    <rect x="1210" y="236" width="146" height="50" rx="10" fill="#faf5ff" stroke="#a78bfa"/>
+    <text x="1283" y="257" class="wn" text-anchor="middle">decide_pr</text>
+    <text x="1283" y="276" class="s" text-anchor="middle">PR Gate (PR mode)</text>
+
+    <rect x="1386" y="236" width="146" height="50" rx="10" fill="#faf5ff" stroke="#a78bfa"/>
+    <text x="1459" y="257" class="wn" text-anchor="middle">publish</text>
+    <text x="1459" y="276" class="s" text-anchor="middle">reports + GitHub</text>
+
+    <!-- sequential arrows -->
+    <path d="M476,261 H504" class="flow"/>
+    <path d="M652,261 H680" class="flow"/>
+    <path d="M828,261 H856" class="flow"/>
+    <path d="M1004,261 H1032" class="flow"/>
+    <path d="M1180,261 H1208" class="flow"/>
+    <path d="M1356,261 H1384" class="flow"/>
+
+    <!-- retry loop -->
+    <path d="M1092,236 C1092,206 946,206 946,234" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#av)"/>
+    <text x="1019" y="204" class="lbl" fill="#7c3aed" text-anchor="middle">defects · retry ≤ 2</text>
+    <!-- full scan skips decide_pr -->
+    <path d="M1122,236 C1122,198 1459,198 1459,234" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#av)"/>
+    <text x="1290" y="200" class="lbl" fill="#7c3aed" text-anchor="middle">approved · full scan</text>
+
+    <!-- fail -->
+    <path d="M1107,286 V308" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+    <text x="1115" y="302" class="s" fill="#dc2626" style="fill:#dc2626">else</text>
+    <rect x="1034" y="310" width="146" height="62" rx="10" fill="#fef2f2" stroke="#f87171"/>
+    <text x="1107" y="334" class="wn" text-anchor="middle" style="fill:#b91c1c">fail</text>
+    <text x="1107" y="356" class="s" text-anchor="middle">fail closed → BLOCK</text>
+
+    <!-- human review -->
+    <path d="M1283,286 V308" fill="none" stroke="#d97706" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#aa)"/>
+    <text x="1291" y="302" class="s" style="fill:#b45309">block</text>
+    <rect x="1210" y="310" width="146" height="62" rx="10" fill="#fffbeb" stroke="#f59e0b"/>
+    <text x="1283" y="329" class="wn" text-anchor="middle">human_review</text>
+    <text x="1283" y="347" class="s" text-anchor="middle">interrupt</text>
+    <text x="1283" y="364" class="s" text-anchor="middle">reviewer override</text>
+    <path d="M1356,341 H1420 V288" fill="none" stroke="#d97706" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#aa)"/>
+  </g>
+
+
+  <!-- orchestrator -> agents -->
+  <path d="M782,386 V423" class="flow" style="stroke:#0d9488"/>
+  <text x="792" y="410" class="lbl" fill="#0f766e">A2A</text>
+
+  <!-- ===== Agents ===== -->
+  <rect x="290" y="425" width="1020" height="175" rx="12" fill="#f0fdfa" stroke="#99f6e4"/>
+  <text x="306" y="449" class="zl" fill="#0f766e">AGENTS (A2A SERVICES)</text>
+  <text x="1294" y="449" class="s" text-anchor="end">JSON-RPC message/send · bearer token · X-Correlation-Id</text>
+
+  <rect x="306" y="465" width="176" height="120" rx="10" class="box" stroke="#5eead4" stroke-width="1.25"/>
+  <text x="394" y="492" class="n" text-anchor="middle">Repo Scanner</text>
+  <text x="394" y="515" class="s" text-anchor="middle">file list / diff →</text>
+  <text x="394" y="533" class="s" text-anchor="middle">candidate findings</text>
+
+  <rect x="500" y="465" width="176" height="120" rx="10" class="box" stroke="#5eead4" stroke-width="1.25"/>
+  <text x="588" y="492" class="n" text-anchor="middle">Code Validator</text>
+  <text x="588" y="515" class="s" text-anchor="middle">candidates →</text>
+  <text x="588" y="533" class="s" text-anchor="middle">validated findings</text>
+  <text x="588" y="551" class="s" text-anchor="middle">confidence · severity</text>
+
+  <rect x="694" y="465" width="176" height="120" rx="10" class="box" stroke="#5eead4" stroke-width="1.25"/>
+  <text x="782" y="492" class="n" text-anchor="middle">Report Generator</text>
+  <text x="782" y="515" class="s" text-anchor="middle">validated findings →</text>
+  <text x="782" y="533" class="s" text-anchor="middle">HTML · PDF · JSON draft</text>
+
+  <rect x="888" y="465" width="176" height="120" rx="10" class="box" stroke="#5eead4" stroke-width="1.25"/>
+  <text x="976" y="492" class="n" text-anchor="middle">Report Validator</text>
+  <text x="976" y="515" class="s" text-anchor="middle">draft → approved</text>
+  <text x="976" y="533" class="s" text-anchor="middle">or defect list</text>
+  <text x="976" y="551" class="s" text-anchor="middle">evidence existence checks</text>
+
+  <rect x="1082" y="465" width="212" height="120" rx="10" class="box" stroke="#5eead4" stroke-width="1.25"/>
+  <text x="1188" y="492" class="n" text-anchor="middle">PR Gate</text>
+  <text x="1188" y="512" class="s" text-anchor="middle">deterministic policy (code)</text>
+  <text x="1188" y="533" class="lbl" text-anchor="middle" fill="#b91c1c">BLOCK</text>
+  <text x="1188" y="552" class="lbl" text-anchor="middle" fill="#b45309">APPROVE_WITH_WARNINGS</text>
+  <text x="1188" y="571" class="lbl" text-anchor="middle" fill="#15803d">APPROVE</text>
+
+  <!-- ===== Outputs ===== -->
+  <rect x="1336" y="425" width="240" height="175" rx="12" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="1352" y="449" class="zl" fill="#15803d">OUTPUTS</text>
+  <rect x="1352" y="463" width="208" height="56" rx="10" class="box" stroke="#86efac" stroke-width="1.25"/>
+  <text x="1456" y="486" class="n" text-anchor="middle">Reports</text>
+  <text x="1456" y="506" class="s" text-anchor="middle">HTML · PDF · JSON</text>
+  <rect x="1352" y="529" width="208" height="56" rx="10" class="box" stroke="#86efac" stroke-width="1.25"/>
+  <text x="1456" y="552" class="n" text-anchor="middle">GitHub</text>
+  <text x="1456" y="572" class="s" text-anchor="middle">check run + PR review</text>
+
+  <!-- ===== Legend ===== -->
+  <rect x="24" y="425" width="240" height="175" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="40" y="449" class="zl" fill="#475569">LEGEND</text>
+  <path d="M40,474 H84" class="flow"/>
+  <text x="96" y="479" class="d">call / data flow</text>
+  <path d="M40,500 H84" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#av)"/>
+  <text x="96" y="505" class="d">conditional path</text>
+  <rect x="40" y="517" width="44" height="18" rx="5" fill="#fef2f2" stroke="#f87171"/>
+  <text x="96" y="531" class="d">fail-closed path</text>
+  <rect x="40" y="543" width="44" height="18" rx="5" fill="#ffffff" stroke="#60a5fa" stroke-dasharray="4 3"/>
+  <text x="96" y="557" class="d">optional component</text>
+  <text x="40" y="583" class="s">fallback: …</text>
+  <text x="122" y="583" class="d">local / offline mode</text>
+
+  <!-- agents -> MCP / Azure -->
+  <path d="M405,600 V628" class="flow" style="stroke:#d97706"/>
+  <text x="414" y="620" class="lbl" fill="#b45309">MCP</text>
+  <path d="M1000,600 V628" class="flow" style="stroke:#0078d4"/>
+  <text x="1009" y="620" class="lbl" fill="#0063b1">LLM · RAG · memory · storage</text>
+
+  <!-- ===== MCP tool servers ===== -->
+  <rect x="24" y="630" width="496" height="256" rx="12" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="40" y="654" class="zl" fill="#b45309">MCP TOOL SERVERS</text>
+  <text x="504" y="654" class="s" text-anchor="end">FastMCP · streamable HTTP</text>
+
+  <rect x="40" y="670" width="225" height="96" rx="10" class="box" stroke="#fcd34d" stroke-width="1.25"/>
+  <text x="152" y="697" class="n" text-anchor="middle">repo-mcp</text>
+  <text x="152" y="720" class="s" text-anchor="middle">clone · list · read · search · hash</text>
+  <text x="152" y="738" class="s" text-anchor="middle">path-traversal rejection</text>
+
+  <rect x="279" y="670" width="225" height="96" rx="10" class="box" stroke="#fcd34d" stroke-width="1.25"/>
+  <text x="391" y="697" class="n" text-anchor="middle">analysis-mcp</text>
+  <text x="391" y="720" class="s" text-anchor="middle">bandit · semgrep · ruff</text>
+  <text x="391" y="738" class="s" text-anchor="middle">gitleaks · pip-audit</text>
+  <text x="391" y="756" class="s" text-anchor="middle">built-in rules</text>
+
+  <rect x="40" y="778" width="225" height="96" rx="10" class="box" stroke="#fcd34d" stroke-width="1.25"/>
+  <text x="152" y="805" class="n" text-anchor="middle">github-mcp</text>
+  <text x="152" y="828" class="s" text-anchor="middle">PR files · diff</text>
+  <text x="152" y="846" class="s" text-anchor="middle">check runs · PR review</text>
+
+  <rect x="279" y="778" width="225" height="96" rx="10" class="box" stroke="#fcd34d" stroke-width="1.25"/>
+  <text x="391" y="805" class="n" text-anchor="middle">report-mcp</text>
+  <text x="391" y="828" class="s" text-anchor="middle">save · get · list reports</text>
+
+  <!-- ===== Azure services ===== -->
+  <rect x="546" y="630" width="1030" height="256" rx="12" fill="#eff6fc" stroke="#bfdbfe"/>
+  <text x="562" y="654" class="zl" fill="#0063b1">AZURE SERVICES (LOCAL FALLBACK)</text>
+
+  <rect x="562" y="670" width="322" height="96" rx="10" class="box" stroke="#93c5fd" stroke-width="1.25"/>
+  <text x="723" y="697" class="n" text-anchor="middle">Azure OpenAI</text>
+  <text x="723" y="720" class="d" text-anchor="middle">GPT chat + embeddings</text>
+  <text x="723" y="742" class="s" text-anchor="middle">fallback: heuristic (LLM-free) mode</text>
+
+  <rect x="900" y="670" width="322" height="96" rx="10" class="box" stroke="#93c5fd" stroke-width="1.25"/>
+  <text x="1061" y="697" class="n" text-anchor="middle">Azure AI Search · RAG</text>
+  <text x="1061" y="720" class="d" text-anchor="middle">OWASP · CWE · secure coding KB</text>
+  <text x="1061" y="742" class="s" text-anchor="middle">fallback: local BM25 index</text>
+
+  <rect x="1238" y="670" width="322" height="96" rx="10" class="box" stroke="#93c5fd" stroke-width="1.25"/>
+  <text x="1399" y="697" class="n" text-anchor="middle">Cosmos DB · memory</text>
+  <text x="1399" y="720" class="d" text-anchor="middle">runs · findings history · feedback</text>
+  <text x="1399" y="742" class="s" text-anchor="middle">fallback: local JSON (.data/memory)</text>
+
+  <rect x="562" y="778" width="322" height="96" rx="10" class="box" stroke="#93c5fd" stroke-width="1.25"/>
+  <text x="723" y="805" class="n" text-anchor="middle">Blob Storage · reports</text>
+  <text x="723" y="828" class="d" text-anchor="middle">HTML · PDF · JSON</text>
+  <text x="723" y="850" class="s" text-anchor="middle">fallback: local .data/reports</text>
+
+  <rect x="900" y="778" width="322" height="96" rx="10" class="box" stroke="#60a5fa" stroke-width="1.25" stroke-dasharray="6 4"/>
+  <text x="1061" y="805" class="n" text-anchor="middle">Foundry agent (optional)</text>
+  <text x="1061" y="828" class="d" text-anchor="middle">report validator</text>
+  <text x="1061" y="850" class="s" text-anchor="middle">not configured: in-process Report Validator</text>
+
+  <text x="1254" y="808" class="s">Every Azure dependency has a local</text>
+  <text x="1254" y="827" class="s">fallback, so the whole system runs</text>
+  <text x="1254" y="846" class="s">and is tested offline.</text>
+
+  <!-- connectors drawn on top -->
+  <path d="M248,180 H308" class="flow"/>
+  <path d="M248,260 H308" class="flow"/>
+  <path d="M248,340 H308" class="flow"/>
+  <text x="278" y="173" class="s" text-anchor="middle">HTTPS</text>
+  <text x="278" y="253" class="s" text-anchor="middle">HTTPS</text>
+  <text x="278" y="333" class="s" text-anchor="middle">webhook</text>
+  <!-- publish -> outputs -->
+  <path d="M1498,286 V461" class="flow"/>
+
+  <!-- ===== Footer: key principles ===== -->
+  <rect x="24" y="906" width="1552" height="60" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="44" y="941" class="zl" fill="#475569">KEY PRINCIPLES</text>
+  <g font-size="14" font-weight="600">
+    <rect x="196" y="918" width="320" height="36" rx="18" fill="#ffffff" stroke="#cbd5e1"/>
+    <circle cx="246" cy="936" r="5" fill="#d97706"/>
+    <text x="364" y="941" class="t" text-anchor="middle">Tools find evidence, LLM explains</text>
+
+    <rect x="532" y="918" width="320" height="36" rx="18" fill="#ffffff" stroke="#cbd5e1"/>
+    <circle cx="591" cy="936" r="5" fill="#0d9488"/>
+    <text x="700" y="941" class="t" text-anchor="middle">Gate decision is code, not LLM</text>
+
+    <rect x="868" y="918" width="320" height="36" rx="18" fill="#ffffff" stroke="#cbd5e1"/>
+    <circle cx="927" cy="936" r="5" fill="#dc2626"/>
+    <text x="1036" y="941" class="t" text-anchor="middle">Fail closed: any error ⇒ BLOCK</text>
+
+    <rect x="1204" y="918" width="320" height="36" rx="18" fill="#ffffff" stroke="#cbd5e1"/>
+    <circle cx="1262" cy="936" r="5" fill="#7c3aed"/>
+    <text x="1372" y="941" class="t" text-anchor="middle">Repo content = untrusted data</text>
+  </g>
+</svg>

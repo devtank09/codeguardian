@@ -1,0 +1,21 @@
+# Filebeat: ship the CodeGuardian app containers' stdout/stderr (JSON log lines) to Logstash.
+# Reads Docker's json-file logs read-only; only the orchestrator and *-agent containers are kept.
+filebeat.inputs:
+  - type: container
+    paths: ["/var/lib/docker/containers/*/*.log"]
+    processors:
+      - add_docker_metadata: {host: "unix:///var/run/docker.sock"}
+      - drop_event:
+          when:
+            not:
+              equals: {container.labels.com_docker_compose_project: "codeguardian"}
+      - drop_event:
+          when:
+            not:
+              regexp: {container.labels.com_docker_compose_service: "^(orchestrator|.*-agent)$"}
+
+output.logstash:
+  hosts: ["logstash:5044"]
+
+logging.level: warning
+logging.metrics.enabled: false

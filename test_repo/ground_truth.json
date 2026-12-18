@@ -1,0 +1,33 @@
+{
+  "description": "Seeded defects in test_repo. A reported finding matches when file is equal, category is equal and line ranges overlap (+/-2 lines).",
+  "defects": [
+    {"file": "app/db/users.py", "start_line": 11, "end_line": 12, "category": "vulnerability", "severity": "critical", "cwe": "CWE-89", "title": "SQL injection via % formatting"},
+    {"file": "app/db/users.py", "start_line": 18, "end_line": 18, "category": "vulnerability", "severity": "critical", "cwe": "CWE-89", "title": "SQL injection via f-string"},
+    {"file": "app/utils/shell.py", "start_line": 8, "end_line": 8, "category": "vulnerability", "severity": "critical", "cwe": "CWE-78", "title": "Command injection via os.system"},
+    {"file": "app/utils/shell.py", "start_line": 12, "end_line": 12, "category": "vulnerability", "severity": "critical", "cwe": "CWE-78", "title": "Command injection via shell=True"},
+    {"file": "app/config.py", "start_line": 4, "end_line": 4, "category": "vulnerability", "severity": "critical", "cwe": "CWE-798", "title": "Hard-coded password"},
+    {"file": "app/config.py", "start_line": 5, "end_line": 5, "category": "vulnerability", "severity": "critical", "cwe": "CWE-798", "title": "Hard-coded AWS access key"},
+    {"file": "app/utils/serialization.py", "start_line": 8, "end_line": 8, "category": "vulnerability", "severity": "critical", "cwe": "CWE-502", "title": "Insecure deserialization (pickle)"},
+    {"file": "app/utils/serialization.py", "start_line": 12, "end_line": 12, "category": "vulnerability", "severity": "major", "cwe": "CWE-327", "title": "Weak hash (MD5) for passwords"},
+    {"file": "requirements.txt", "start_line": 2, "end_line": 2, "category": "vulnerability", "severity": "major", "cwe": "CWE-1395", "title": "Vulnerable dependency PyYAML 5.3"},
+    {"file": "app/services/orders.py", "start_line": 7, "end_line": 8, "category": "bug", "severity": "major", "cwe": "CWE-193", "title": "Off-by-one loop bound"},
+    {"file": "app/services/orders.py", "start_line": 13, "end_line": 13, "category": "bug", "severity": "major", "cwe": "CWE-772", "title": "File handle never closed"},
+    {"file": "app/services/orders.py", "start_line": 18, "end_line": 18, "category": "bug", "severity": "major", "cwe": "CWE-476", "title": "Possible None dereference (dict.get)"},
+    {"file": "app/services/orders.py", "start_line": 22, "end_line": 22, "category": "bug", "severity": "major", "cwe": "CWE-476", "title": "Possible None dereference (re.match)"},
+    {"file": "app/services/orders.py", "start_line": 25, "end_line": 25, "category": "bug", "severity": "minor", "cwe": null, "title": "Mutable default argument"},
+    {"file": "app/services/orders.py", "start_line": 33, "end_line": 34, "category": "error", "severity": "minor", "cwe": "CWE-396", "title": "Bare except swallows errors"},
+    {"file": "app/services/reporting.py", "start_line": 2, "end_line": 2, "category": "code_smell", "severity": "info", "title": "Unused import os"},
+    {"file": "app/services/reporting.py", "start_line": 3, "end_line": 3, "category": "code_smell", "severity": "info", "title": "Unused import sys"},
+    {"file": "app/services/reporting.py", "start_line": 4, "end_line": 4, "category": "code_smell", "severity": "info", "title": "Wildcard import"},
+    {"file": "app/services/reporting.py", "start_line": 9, "end_line": 9, "category": "code_smell", "severity": "info", "title": "Too many parameters"},
+    {"file": "app/services/reporting.py", "start_line": 14, "end_line": 14, "category": "code_smell", "severity": "info", "title": "Global statement"},
+    {"file": "app/services/reporting.py", "start_line": 19, "end_line": 25, "category": "code_smell", "severity": "info", "title": "Deep nesting"},
+    {"file": "app/services/reporting.py", "start_line": 29, "end_line": 29, "category": "code_smell", "severity": "info", "title": "Poor function naming"},
+    {"file": "app/services/reporting.py", "start_line": 34, "end_line": 34, "category": "code_smell", "severity": "info", "title": "Comparison to None with =="},
+    {"file": "app/services/reporting.py", "start_line": 38, "end_line": 38, "category": "code_smell", "severity": "info", "title": "Unused local variable"},
+    {"file": "app/services/reporting.py", "start_line": 44, "end_line": 44, "category": "code_smell", "severity": "info", "title": "Dead code after return"},
+    {"file": "app/services/reporting.py", "start_line": 57, "end_line": 64, "category": "code_smell", "severity": "info", "title": "Duplicated code (score_a/score_b)"},
+    {"file": "app/services/reporting.py", "start_line": 67, "end_line": 67, "category": "code_smell", "severity": "info", "title": "High cyclomatic complexity"},
+    {"file": "app/services/reporting.py", "start_line": 68, "end_line": 68, "category": "code_smell", "severity": "info", "title": "TODO left in code"}
+  ]
+}

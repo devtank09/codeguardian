@@ -1,0 +1,5 @@
+[extend]
+useDefault = true
+[allowlist]
+description = "Seeded test repository contains intentional fake secrets"
+paths = ['''test_repo/''']

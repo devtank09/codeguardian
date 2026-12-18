@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CodeGuardian AI Report — {{ r.executive_summary.scan_id }}</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; margin: 2rem auto; max-width: 1100px; color: #1b1b1b; }
+  h1 { color: #1f3864; } h2 { color: #1f3864; border-bottom: 2px solid #2e74b5; padding-bottom: 4px; margin-top: 2rem; }
+  table { border-collapse: collapse; width: 100%; margin: .5rem 0; }
+  th { background: #1f3864; color: #fff; text-align: left; } th, td { border: 1px solid #c9c9c9; padding: 6px 8px; font-size: 14px; }
+  .sev { font-weight: 600; padding: 2px 8px; border-radius: 10px; color: #fff; font-size: 12px; }
+  .critical { background: #a4262c; } .major { background: #d83b01; } .minor { background: #b58900; } .info { background: #6b6b6b; }
+  .finding { border: 1px solid #d0d7de; border-radius: 6px; padding: 12px 16px; margin: 12px 0; }
+  pre { background: #f6f8fa; padding: 10px; overflow-x: auto; font-size: 13px; }
+  .kv td:first-child { width: 220px; font-weight: 600; background: #f3f6fb; }
+  .muted { color: #666; font-size: 13px; }
+</style>
+</head>
+<body>
+{% set es = r.executive_summary %}
+<h1>CodeGuardian AI — Scan Report</h1>
+<p class="muted">Scan {{ es.scan_id }} · {{ es.scan_date }} · mode: {{ es.mode }}</p>
+
+<h2>1. Executive summary</h2>
+<table class="kv">
+  <tr><td>Repository</td><td>{{ es.repository }}</td></tr>
+  <tr><td>Branch / commit</td><td>{{ es.branch }} / {{ es.commit or "n/a" }}</td></tr>
+  <tr><td>Tools / model</td><td>{{ es.tools | join(", ") }} / {{ es.model }}</td></tr>
+  <tr><td>Overall risk</td><td><b>{{ es.overall_risk }}</b></td></tr>
+  <tr><td>Total findings</td><td>{{ es.total_findings }}</td></tr>
+  <tr><td>By severity</td><td>{% for k, v in es.counts_by_severity.items() %}<span class="sev {{ k }}">{{ k }}: {{ v }}</span> {% endfor %}</td></tr>
+  <tr><td>By category</td><td>{% for k, v in es.counts_by_category.items() %}{{ k }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>
+  {% if es.gate_result %}<tr><td>Gate result</td><td><b>{{ es.gate_result.decision }}</b> — {{ es.gate_result.reasons | join("; ") }}</td></tr>{% endif %}
+</table>
+
+<h2>2. Scope and method</h2>
+<p>Files scanned: {{ r.scope.files_scanned | length }} · skipped: {{ r.scope.files_skipped | length }}</p>
+{% if r.scope.files_skipped %}<ul>{% for s in r.scope.files_skipped %}<li>{{ s.file }} — {{ s.reason }}</li>{% endfor %}</ul>{% endif %}
+<p>Tools: {{ r.scope.tools_used | join(", ") }}</p>
+<p>Knowledge sources: {{ r.scope.knowledge_sources | join("; ") }}</p>
+<p>Limits: {% for k, v in r.scope.limits.items() %}{{ k }}={{ v }} {% endfor %}</p>
+
+<h2>3. Findings overview</h2>
+<table>
+  <tr><th>Severity</th>{% for c in categories %}<th>{{ c }}</th>{% endfor %}<th>Total</th></tr>
+  {% for s in severities %}{% set row = r.overview.matrix[s] %}
+  <tr><td><span class="sev {{ s }}">{{ s }}</span></td>{% for c in categories %}<td>{{ row[c] }}</td>{% endfor %}<td>{{ row.values() | sum }}</td></tr>
+  {% endfor %}
+</table>
+<p>New: {{ r.overview.new }} · Existing: {{ r.overview.existing }} · Fixed since last scan: {{ r.overview.fixed }}</p>
+<p><b>Top risky files:</b></p>
+<ol>{% for f in r.overview.top_risky_files %}<li>{{ f.file }} (risk score {{ f.score }})</li>{% endfor %}</ol>
+
+<h2>4. Detailed findings</h2>
+{% for f in r.findings %}
+<div class="finding" id="{{ f.id }}">
+  <h3>{{ f.id }}: {{ f.title }} <span class="sev {{ f.severity }}">{{ f.severity }}</span></h3>
+  <table class="kv">
+    <tr><td>Category / confidence</td><td>{{ f.category }} · {{ "%.2f" | format(f.confidence) }} · {{ f.status }}</td></tr>
+    <tr><td>Location</td><td>{{ f.file_path }}, lines {{ f.start_line }} to {{ f.end_line }}</td></tr>
+    <tr><td>Reference</td><td>{{ f.cwe or "-" }}{% if f.owasp %}; OWASP {{ f.owasp }}{% endif %} · rule {{ f.rule_id }} ({{ f.tool }})</td></tr>
+  </table>
+  <pre>{{ f.evidence }}</pre>
+  <p><b>Explanation:</b> {{ f.explanation }}</p>
+  <p><b>Suggested fix:</b> <code>{{ f.suggested_fix }}</code></p>
+  {% if f.validation_note %}<p class="muted">Validation: {{ f.validation_note }}</p>{% endif %}
+  {% if f.references %}<p class="muted">Sources: {{ f.references | join(" | ") }}</p>{% endif %}
+</div>
+{% endfor %}
+
+<h2>5. Suppressed findings</h2>
+{% if r.suppressed %}<table><tr><th>Title</th><th>Location</th><th>Decision</th></tr>
+{% for f in r.suppressed %}<tr><td>{{ f.title }}</td><td>{{ f.file_path }}:{{ f.start_line }}</td><td>{{ f.validation_note }}</td></tr>{% endfor %}
+</table>{% else %}<p>None.</p>{% endif %}
+
+<h2>6. Dependency and secret scan</h2>
+<ul>{% for d in r.dependencies_and_secrets.vulnerable_packages %}<li>{{ d.id }} — {{ d.title }} → {{ d.fix }}</li>{% else %}<li>No vulnerable packages found.</li>{% endfor %}</ul>
+<ul>{% for s in r.dependencies_and_secrets.secrets %}<li>{{ s.id }} — {{ s.file }}:{{ s.line }} <code>{{ s.evidence }}</code></li>{% else %}<li>No secrets detected.</li>{% endfor %}</ul>
+
+<h2>7. Code quality</h2>
+<p>Code smells: {{ r.code_quality.code_smells }}</p>
+<ul>{% for k, v in r.code_quality.by_rule.items() %}<li>{{ k }}: {{ v }}</li>{% endfor %}</ul>
+
+<h2>8. Recommendations</h2>
+<p><b>Fix first (critical):</b> {{ r.recommendations.fix_first | join(", ") or "none" }}</p>
+<p><b>Fix next (major):</b> {{ r.recommendations.fix_next | join(", ") or "none" }}</p>
+<p><b>Backlog (minor / info):</b> {{ r.recommendations.backlog | join(", ") or "none" }}</p>
+
+<h2>9. Validation record</h2>
+{% set vr = r.validation_record or {} %}
+<p>Approved: <b>{{ vr.approved }}</b> by {{ vr.validator }}</p>
+<ul>{% for c in vr.checks or [] %}<li>{{ c }}</li>{% endfor %}</ul>
+{% if vr.defects %}<p>Defects corrected during generation:</p><ul>{% for d in vr.defects %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+
+<h2>Appendix</h2>
+<ul>{% for l in r.appendix.limitations %}<li>{{ l }}</li>{% endfor %}</ul>
+<p class="muted">Raw JSON export: report.json</p>
+</body>
+</html>

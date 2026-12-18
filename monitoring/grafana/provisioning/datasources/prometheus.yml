@@ -1,0 +1,41 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData: {timeInterval: 15s}
+  - name: Elasticsearch logs
+    uid: elasticsearch-logs
+    type: elasticsearch
+    access: proxy
+    url: http://elasticsearch:9200
+    basicAuth: true
+    basicAuthUser: grafana_reader     # read-only role on codeguardian-logs-* (created by elk-setup)
+    editable: false
+    jsonData:
+      index: "codeguardian-logs-*"
+      timeField: "@timestamp"
+      logMessageField: message
+      logLevelField: cg.level
+      dataLinks:                # trace.id on a log line -> open the trace in Jaeger
+        - field: trace.id
+          url: '$${__value.raw}'
+          datasourceUid: jaeger
+    secureJsonData:
+      basicAuthPassword: $GRAFANA_ES_PASSWORD
+  - name: Jaeger traces
+    uid: jaeger
+    type: jaeger
+    access: proxy
+    url: http://jaeger:16686
+    editable: false
+    jsonData:
+      tracesToLogsV2:          # from a span, jump to its log lines in Elasticsearch
+        datasourceUid: elasticsearch-logs
+        filterByTraceID: true
+        customQuery: true
+        query: 'trace.id:"$${__trace.traceId}"'
